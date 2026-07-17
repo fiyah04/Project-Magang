@@ -70,16 +70,16 @@
         </header>
 
         <!-- Tab: Ringkasan -->
-        @include('dashboard.ringkasan')
+        @include('pages.Dashboard.ringkasan')
 
         <!-- Tab: Analitik Konten -->
-        @include('dashboard.analitik')
+        @include('pages.Dashboard.analitik')
 
         <!-- Tab: Input Data -->
-        @include('dashboard.input')
+        @include('pages.Input.input')
 
         <!-- Tab: Laporan -->
-        @include('dashboard.laporan')
+        @include('pages.Report.laporan')
 
     </main>
 
@@ -98,8 +98,20 @@
             
             // Add active class to selected tab and nav item
             document.getElementById('tab-' + tabId).classList.add('active');
-            element.classList.add('active');
+            if (element) element.classList.add('active');
         }
+
+        // ---- Auto switch tab based on URL query param ----
+        (function () {
+            var urlParams = new URLSearchParams(window.location.search);
+            var tab = urlParams.get('tab');
+            if (tab) {
+                var navEl = document.querySelector('.nav-item[onclick*="' + tab + '"]');
+                switchTab(tab, navEl);
+                // Scroll to top of content smoothly
+                window.scrollTo({ top: 0 });
+            }
+        })();
     </script>
 </body>
 </html>

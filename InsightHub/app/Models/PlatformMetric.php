@@ -8,14 +8,17 @@ class PlatformMetric extends Model
 {
     protected $fillable = [
         'platform',
+        'category',
         'title',
         'publish_date',
         'content_type',
         'url',
         'views',
         'interactions',
-        'likes',
-        'comments',
+        'like',
+        'comment',
+        'share',
         'subscribers',
+        'peak_viewers', // added peak_viewers since it was in migration
     ];
 }

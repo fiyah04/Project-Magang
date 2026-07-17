@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Laporan Performa Konten Media Sosial</title>
+    <style>
+        body { font-family: sans-serif; font-size: 11px; margin: 0; padding: 0; color: #333; }
+        .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
+        .header h1 { margin: 0 0 5px 0; font-size: 18px; text-transform: uppercase; }
+        .header p { margin: 0; font-size: 12px; color: #666; }
+        .info-table { width: 100%; margin-bottom: 20px; }
+        .info-table td { padding: 3px 0; vertical-align: top; }
+        .info-label { width: 100px; font-weight: bold; }
+        .data-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        .data-table th, .data-table td { border: 1px solid #ddd; padding: 6px; text-align: left; }
+        .data-table th { background-color: #f3f4f6; font-weight: bold; text-align: center; }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .summary-box { border: 1px solid #ddd; padding: 15px; background-color: #f9fafb; page-break-inside: avoid; }
+        .summary-box h3 { margin-top: 0; margin-bottom: 10px; font-size: 14px; border-bottom: 1px solid #ccc; padding-bottom: 5px; }
+        .summary-grid { display: block; width: 100%; }
+        .summary-item { display: inline-block; width: 24%; margin-bottom: 10px; }
+        .summary-label { font-size: 10px; color: #666; text-transform: uppercase; }
+        .summary-value { font-size: 16px; font-weight: bold; color: #111; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Laporan Performa Konten Media Sosial</h1>
+        <p>InsightHub Executive Report</p>
+    </div>
+
+    <table class="info-table">
+        <tr>
+            <td class="info-label">Platform</td>
+            <td>: {{ $filterInfo['platform'] }}</td>
+            <td class="info-label">Dicetak Pada</td>
+            <td>: {{ \Carbon\Carbon::now()->format('d M Y H:i:s') }}</td>
+        </tr>
+        <tr>
+            <td class="info-label">Periode</td>
+            <td>: {{ $filterInfo['periode'] }}</td>
+            <td class="info-label">Pencarian</td>
+            <td>: {{ $filterInfo['search'] }}</td>
+        </tr>
+    </table>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 3%;">No</th>
+                <th style="width: 8%;">Tgl Upload</th>
+                <th style="width: 7%;">Platform</th>
+                <th style="width: 8%;">Jenis</th>
+                <th style="width: 9%;">Kategori</th>
+                <th style="width: 20%;">Judul Konten</th>
+                <th style="width: 8%;">Reach</th>
+                <th style="width: 7%;">Likes</th>
+                <th style="width: 7%;">Comments</th>
+                <th style="width: 7%;">Shares</th>
+                <th style="width: 8%;">ER (%)</th>
+                <th style="width: 8%;">Followers +</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($metrics as $index => $row)
+            @php
+                $rowEng = $row->like + $row->comment + $row->share;
+                $rowEr = $row->views > 0 ? round(($rowEng / $row->views) * 100, 2) : 0;
+            @endphp
+            <tr>
+                <td class="text-center">{{ $index + 1 }}</td>
+                <td class="text-center">{{ $row->publish_date ? \Carbon\Carbon::parse($row->publish_date)->format('d/m/y') : '-' }}</td>
+                <td class="text-center">{{ ucfirst($row->platform) }}</td>
+                <td class="text-center">{{ $row->content_type ?: '-' }}</td>
+                <td>{{ $row->category ?: '-' }}</td>
+                <td>{{ \Illuminate\Support\Str::limit($row->title ?: '-', 40) }}</td>
+                <td class="text-right">{{ number_format($row->views) }}</td>
+                <td class="text-right">{{ number_format($row->like) }}</td>
+                <td class="text-right">{{ number_format($row->comment) }}</td>
+                <td class="text-right">{{ number_format($row->share) }}</td>
+                <td class="text-right">{{ $rowEr }}%</td>
+                <td class="text-right">{{ number_format($row->subscribers) }}</td>
+            </tr>
+            @empty
+            <tr>
+                <td colspan="12" class="text-center">Tidak ada data ditemukan.</td>
+            </tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    <div class="summary-box">
+        <h3>Ringkasan Eksekutif</h3>
+        <div class="summary-grid">
+            <div class="summary-item">
+                <div class="summary-label">Total Konten</div>
+                <div class="summary-value">{{ number_format($laporanAgg['total_konten']) }}</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">Total Reach</div>
+                <div class="summary-value">{{ number_format($laporanAgg['total_reach']) }}</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">Total Engagement</div>
+                <div class="summary-value">{{ number_format($laporanAgg['total_eng']) }}</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">Avg Engagement Rate</div>
+                <div class="summary-value">{{ number_format($laporanAgg['avg_er'], 2) }}%</div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

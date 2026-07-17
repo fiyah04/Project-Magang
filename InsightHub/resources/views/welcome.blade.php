@@ -43,7 +43,7 @@
             </div>
         </div>
         <div class="hero-image">
-            <img src="{{ asset('assets/hero.png') }}" alt="InsightHub Dashboard">
+            <img src="{{ asset('assets/dashboard.png') }}" alt="InsightHub Dashboard">
         </div>
     </section>
 
@@ -185,7 +185,7 @@
             </div>
         </div>
         <div class="footer-bottom">
-            <p>&copy; 2024 InsightHub AI by Divisi MMD. All rights reserved.</p>
+            <p>&copy; 2024 InsightHub by Divisi MMD. All rights reserved.</p>
         </div>
     </footer>
 
