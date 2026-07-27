@@ -104,10 +104,10 @@
 
         // --- KPI ---
         $aTotal       = $ma->count();
-        $aTotalReach  = $ma->sum('views');
-        $aTotalLike   = $ma->sum('like');
-        $aTotalComment= $ma->sum('comment');
-        $aTotalShare  = $ma->sum('share');
+        $aTotalReach  = $ma->sum('reach');
+        $aTotalLike   = $ma->sum('likes');
+        $aTotalComment= $ma->sum('comments');
+        $aTotalShare  = $ma->sum('shares');
         $aTotalEng    = $aTotalLike + $aTotalComment + $aTotalShare;
         $aEngRate     = $aTotalReach > 0 ? ($aTotalEng / $aTotalReach) * 100 : 0;
         $aAvgEng      = $aTotal > 0 ? $aTotalEng / $aTotal : 0;
@@ -125,9 +125,9 @@
         ];
 
         $platformStats = [];
-        foreach ($ma->groupBy('platform') as $plat => $items) {
-            $pEng = $items->sum('like') + $items->sum('comment') + $items->sum('share');
-            $pReach = $items->sum('views');
+        foreach ($ma->groupBy(fn($m) => strtolower($m->platform)) as $plat => $items) {
+            $pEng = $items->sum('likes') + $items->sum('comments') + $items->sum('shares');
+            $pReach = $items->sum('reach');
             $platformStats[$plat] = [
                 'count'   => $items->count(),
                 'reach'   => $pReach,
@@ -140,9 +140,9 @@
 
         // --- Analisis Kategori ---
         $categoryStats = [];
-        foreach ($ma->groupBy('category') as $cat => $items) {
-            $cEng = $items->sum('like') + $items->sum('comment') + $items->sum('share');
-            $cReach = $items->sum('views');
+        foreach ($ma->groupBy('kategori') as $cat => $items) {
+            $cEng = $items->sum('likes') + $items->sum('comments') + $items->sum('shares');
+            $cReach = $items->sum('reach');
             $categoryStats[$cat ?: 'Tanpa Kategori'] = [
                 'count' => $items->count(),
                 'reach' => $cReach,
@@ -155,9 +155,9 @@
 
         // --- Analisis Jenis Konten ---
         $contentTypeStats = [];
-        foreach ($ma->groupBy('content_type') as $ct => $items) {
-            $ctEng = $items->sum('like') + $items->sum('comment') + $items->sum('share');
-            $ctReach = $items->sum('views');
+        foreach ($ma->groupBy('jenis') as $ct => $items) {
+            $ctEng = $items->sum('likes') + $items->sum('comments') + $items->sum('shares');
+            $ctReach = $items->sum('reach');
             $contentTypeStats[$ct ?: 'Lainnya'] = [
                 'count' => $items->count(),
                 'reach' => $ctReach,
@@ -168,14 +168,14 @@
         $maxCtReach = collect($contentTypeStats)->max('reach') ?: 1;
 
         // --- Top 10 & Bottom 10 by Reach ---
-        $top10    = $ma->sortByDesc('views')->take(10);
-        $bottom10 = $ma->sortBy('views')->filter(fn($m) => $m->views > 0)->take(10);
+        $top10    = $ma->sortByDesc('reach')->take(10);
+        $bottom10 = $ma->sortBy('reach')->filter(fn($m) => $m->reach > 0)->take(10);
 
         // --- Insight ---
         $topPlatform = collect($platformStats)->sortByDesc('rate')->keys()->first();
         $topCategory = collect($categoryStats)->sortByDesc('rate')->keys()->first();
         $topCtType   = collect($contentTypeStats)->sortByDesc('rate')->keys()->first();
-        $topReachContent = $ma->sortByDesc('views')->first();
+        $topReachContent = $ma->sortByDesc('reach')->first();
 
         // Label filter aktif
         $activeLabel = ($analitikFilters['platform'] === 'all' ? 'Semua Platform' : ucfirst($analitikFilters['platform']));
@@ -401,21 +401,21 @@
                     <tbody>
                         @forelse($top10 as $i => $metric)
                         @php
-                            $mEng = $metric->like + $metric->comment + $metric->share;
-                            $mRate = $metric->views > 0 ? round(($mEng / $metric->views) * 100, 2) : 0;
+                            $mEng = $metric->likes + $metric->comments + $metric->shares;
+                            $mRate = $metric->reach > 0 ? round(($mEng / $metric->reach) * 100, 2) : 0;
                         @endphp
                         <tr>
                             <td style="font-weight: 700; color: {{ $i < 3 ? '#f59e0b' : '#64748b' }}; font-size: 0.9rem;">{{ $i + 1 }}</td>
                             <td>
                                 <div style="font-size: 0.85rem; font-weight: 600; color: #0f172a; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                                    {{ $metric->title ?: 'Konten ' . ucfirst($metric->platform) }}
+                                    {{ $metric->judul_konten ?: 'Konten ' . ucfirst($metric->platform) }}
                                 </div>
                                 <div style="font-size: 0.75rem; color: #94a3b8;">
-                                    {{ $metric->publish_date ? \Carbon\Carbon::parse($metric->publish_date)->format('d M Y') : '-' }}
+                                    {{ $metric->tgl_upload ? \Carbon\Carbon::parse($metric->tgl_upload)->format('d M Y') : '-' }}
                                 </div>
                             </td>
                             <td style="font-size: 0.8rem;">{{ ucfirst($metric->platform) }}</td>
-                            <td style="text-align: right; font-weight: 600; font-size: 0.875rem;">{{ number_format($metric->views) }}</td>
+                            <td style="text-align: right; font-weight: 600; font-size: 0.875rem;">{{ number_format($metric->reach) }}</td>
                             <td style="text-align: right;">
                                 <span class="{{ $mRate >= 3 ? 'trend-up' : '' }}" style="font-size: 0.8rem; font-weight: 600;">{{ $mRate }}%</span>
                             </td>
@@ -448,21 +448,21 @@
                     <tbody>
                         @forelse($bottom10 as $i => $metric)
                         @php
-                            $mEng = $metric->like + $metric->comment + $metric->share;
-                            $mRate = $metric->views > 0 ? round(($mEng / $metric->views) * 100, 2) : 0;
+                            $mEng = $metric->likes + $metric->comments + $metric->shares;
+                            $mRate = $metric->reach > 0 ? round(($mEng / $metric->reach) * 100, 2) : 0;
                         @endphp
                         <tr>
                             <td style="font-weight: 600; color: #94a3b8; font-size: 0.9rem;">{{ $i + 1 }}</td>
                             <td>
                                 <div style="font-size: 0.85rem; font-weight: 600; color: #0f172a; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                                    {{ $metric->title ?: 'Konten ' . ucfirst($metric->platform) }}
+                                    {{ $metric->judul_konten ?: 'Konten ' . ucfirst($metric->platform) }}
                                 </div>
                                 <div style="font-size: 0.75rem; color: #94a3b8;">
-                                    {{ $metric->publish_date ? \Carbon\Carbon::parse($metric->publish_date)->format('d M Y') : '-' }}
+                                    {{ $metric->tgl_upload ? \Carbon\Carbon::parse($metric->tgl_upload)->format('d M Y') : '-' }}
                                 </div>
                             </td>
                             <td style="font-size: 0.8rem;">{{ ucfirst($metric->platform) }}</td>
-                            <td style="text-align: right; font-weight: 600; font-size: 0.875rem; color: #ef4444;">{{ number_format($metric->views) }}</td>
+                            <td style="text-align: right; font-weight: 600; font-size: 0.875rem; color: #ef4444;">{{ number_format($metric->reach) }}</td>
                             <td style="text-align: right;">
                                 <span style="font-size: 0.8rem; font-weight: 600; color: #ef4444;">{{ $mRate }}%</span>
                             </td>
@@ -479,7 +479,7 @@
     {{-- ============================================================
          INSIGHT ANALITIK
     ============================================================ --}}
-    <div style="background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%); border-radius: 1rem; padding: 1.75rem; color: #fff; box-shadow: 0 10px 25px -5px rgba(15,23,42,0.35); margin-bottom: 2rem;">
+    <!-- <div style="background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%); border-radius: 1rem; padding: 1.75rem; color: #fff; box-shadow: 0 10px 25px -5px rgba(15,23,42,0.35); margin-bottom: 2rem;">
         <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1);">
             <i class="ph-fill ph-lightbulb" style="font-size: 1.5rem; color: #fbbf24;"></i>
             <h3 style="margin: 0; font-size: 1.15rem; font-weight: 600;">Insight Analitik</h3>
@@ -547,8 +547,8 @@
                 </div>
                 <div style="font-size: 1rem; font-weight: 600; line-height: 1.5;">
                     @if($topReachContent)
-                        &ldquo;{{ \Illuminate\Support\Str::limit($topReachContent->title ?: 'Konten ' . ucfirst($topReachContent->platform), 35) }}&rdquo;
-                        meraih <span style="color: #34d399;">{{ number_format($topReachContent->views) }} views</span>.
+                        &ldquo;{{ \Illuminate\Support\Str::limit($topReachContent->judul_konten ?: 'Konten ' . ucfirst($topReachContent->platform), 35) }}&rdquo;
+                        meraih <span style="color: #34d399;">{{ number_format($topReachContent->reach) }} views</span>.
                     @else
                         Belum ada konten terpublikasi.
                     @endif
@@ -567,7 +567,7 @@
                 </div>
             </div>
 
-        </div>
+        </div> -->
         @endif
     </div>
 

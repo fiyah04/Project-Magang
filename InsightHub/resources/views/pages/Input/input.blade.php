@@ -2,11 +2,12 @@
     <div class="page-header" style="align-items: flex-start; margin-bottom: 2rem; display: flex; flex-wrap: wrap; gap: 1rem;">
         <div style="flex: 1; min-width: 300px;">
             <h1 style="font-size: 1.75rem; font-weight: 700; color: #0f172a; margin-bottom: 0.5rem; letter-spacing: -0.5px;">Kelola Data Pemasaran</h1>
-            <p style="color: #64748b; font-size: 0.95rem; line-height: 1.5;">Impor data secara manual atau hubungkan langsung dengan API media sosial Anda untuk sinkronisasi otomatis.</p>
+            <p style="color: #64748b; font-size: 0.95rem; line-height: 1.5;">Impor data secara manual media sosial Anda untuk sinkronisasi otomatis.</p>
         </div>
         <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
-            <button class="btn" style="background: #ffffff; border: 1px solid #e2e8f0; color: #0f172a; font-weight: 600;"><i class="ph-bold ph-download-simple" style="color: #64748b;"></i> Download Template</button>
-            <button class="btn" style="background: #ffffff; border: 1px solid #e2e8f0; color: #0f172a; font-weight: 600;"><i class="ph-bold ph-upload-simple" style="color: #64748b;"></i> Import CSV</button>
+            <button type="button" class="btn" onclick="triggerCsvExport()" style="background: #ffffff; border: 1px solid #e2e8f0; color: #0f172a; font-weight: 600;">
+                <i class="ph-bold ph-download-simple" style="color: #64748b;"></i> Export CSV
+            </button>
         </div>
     </div>
 
@@ -16,9 +17,9 @@
     </div>
     @endif
 
-    <div style="display: grid; grid-template-columns: 280px 1fr; gap: 2rem;">
+    <div class="platform-layout-grid" style="display: grid; grid-template-columns: 280px 1fr; gap: 2rem;">
         <!-- Left Sidebar: Platform Selector -->
-        <div>
+        <div class="platform-selector-panel">
             <h3 style="font-size: 0.9rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1rem;">Pilih Platform</h3>
             
             <div style="display: flex; flex-direction: column; gap: 0.75rem;">
@@ -97,7 +98,12 @@
 
 
 <script>
+let currentPlatform = 'facebook';
+let currentYoutubeTab = 'live';
+
 function switchPlatform(platform, element) {
+    currentPlatform = platform;
+    
     // Hide all platform contents
     document.querySelectorAll('.platform-content').forEach(content => {
         content.style.display = 'none';
@@ -125,6 +131,8 @@ function switchPlatform(platform, element) {
 }
 
 function switchYoutubeTab(tab, element) {
+    currentYoutubeTab = tab;
+    
     // Hide all YouTube tab contents
     document.querySelectorAll('.yt-tab-content').forEach(function(el) {
         el.style.display = 'none';
@@ -141,6 +149,11 @@ function switchYoutubeTab(tab, element) {
     element.classList.add('active');
 }
 
-// ---- Kategori Konten Logic ----
-// (Kini ditangani secara server-side dan diambil dari database Kategori Konten)
+function triggerCsvExport() {
+    let targetPlatform = currentPlatform;
+    if (currentPlatform === 'youtube') {
+        targetPlatform = 'yt-' + currentYoutubeTab;
+    }
+    window.location.href = `{{ route('dashboard.export.csv') }}?platform=${targetPlatform}`;
+}
 </script>

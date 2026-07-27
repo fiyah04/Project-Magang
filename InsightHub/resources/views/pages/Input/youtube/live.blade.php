@@ -13,7 +13,7 @@
 
         <form action="{{ route('dashboard.metrics.store') }}" method="POST">
             @csrf
-            <input type="hidden" name="platform" value="youtube">
+            <input type="hidden" name="platform" value="yt-live">
             <input type="hidden" name="content_type" value="Live Stream">
 
             <div class="form-row">
@@ -22,8 +22,8 @@
                     <div class="kategori-wrapper">
                         <select name="category" class="form-control" required>
                             <option value="">-- Pilih Kategori --</option>
-                            @foreach($kategoris->where('platform', 'yt-live') as $kat)
-                                <option value="{{ $kat->nama_kategori }}">{{ $kat->nama_kategori }}</option>
+                            @foreach($kategoris->where('platform.slug', 'youtube') as $kat)
+                                <option value="{{ $kat->nama }}">{{ $kat->nama }}</option>
                             @endforeach
                         </select>
                         <a href="{{ route('kategori.index') }}" class="btn-tambah-kategori" title="Kelola Kategori" style="text-decoration:none; display:flex; align-items:center;"><i class="ph-bold ph-gear" style="margin-right:4px;"></i> Kelola</a>
@@ -111,14 +111,16 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($metrics->where('platform', 'youtube')->where('content_type', 'Live Stream') as $metric)
+                    {{-- Catatan: kolom "Penonton Puncak" (penonton_puncak) belum diekspos oleh
+                         VIEW v_rekap_konten, jadi ditampilkan '-' dulu sampai ditambahkan. --}}
+                    @forelse($metrics->filter(fn($m) => strtolower($m->platform) === 'youtube' && $m->jenis === 'Live Stream') as $metric)
                     <tr>
-                        <td>{{ \Carbon\Carbon::parse($metric->publish_date)->format('d M, Y') }}</td>
-                        <td style="font-weight: 500;">{{ $metric->title }}</td>
-                        <td>{{ number_format($metric->views) }}</td>
-                        <td><span style="color: #16a34a; font-weight: 600;">+{{ number_format($metric->subscribers) }}</span></td>
-                        <td>{{ $metric->peak_viewers ? number_format($metric->peak_viewers) : '-' }}</td>
-                        <td><a href="{{ $metric->url }}" target="_blank" style="color: var(--primary);">View</a></td>
+                        <td>{{ \Carbon\Carbon::parse($metric->tgl_upload)->format('d M, Y') }}</td>
+                        <td style="font-weight: 500;">{{ $metric->judul_konten }}</td>
+                        <td>{{ number_format($metric->reach) }}</td>
+                        <td><span style="color: #16a34a; font-weight: 600;">+{{ number_format($metric->followers_plus) }}</span></td>
+                        <td>-</td>
+                        <td><a href="{{ $metric->link }}" target="_blank" style="color: var(--primary);">View</a></td>
                     </tr>
                     @empty
                     <tr><td colspan="6" style="text-align: center; color: #64748b; padding: 2rem;">Belum ada data riwayat.</td></tr>

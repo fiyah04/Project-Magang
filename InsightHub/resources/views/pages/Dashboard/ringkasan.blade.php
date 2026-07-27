@@ -1,4 +1,41 @@
 <div id="tab-ringkasan" class="dashboard-container active">
+    <style>
+        #tab-ringkasan{ --rk-ink:#0f172a; --rk-sub:#64748b; --rk-line:#e6e9ef; }
+
+        #tab-ringkasan .rk-kpi-grid{
+            display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:1rem; margin-bottom:2rem;
+        }
+        #tab-ringkasan .rk-kpi-card{
+            background:#fff; border:1px solid var(--rk-line); border-radius:14px; padding:1.25rem 1.2rem;
+            box-shadow:0 1px 2px rgba(15,23,42,.04); transition:box-shadow .18s ease, transform .18s ease, border-color .18s ease;
+            min-width:0;
+        }
+        #tab-ringkasan .rk-kpi-card:hover{ box-shadow:0 10px 24px rgba(15,23,42,.08); transform:translateY(-2px); border-color:#dfe3ec; }
+        #tab-ringkasan .rk-kpi-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; margin-bottom:1rem; }
+        #tab-ringkasan .rk-kpi-icon{
+            width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+            font-size:1.1rem; flex-shrink:0;
+        }
+        #tab-ringkasan .rk-kpi-delta{
+            display:inline-flex; align-items:center; gap:0.2rem; padding:0.2rem 0.5rem; border-radius:999px;
+            font-size:0.68rem; font-weight:700; white-space:nowrap;
+        }
+        #tab-ringkasan .rk-kpi-delta.up{ background:#dcfce7; color:#166534; }
+        #tab-ringkasan .rk-kpi-delta.down{ background:#fee2e2; color:#b91c1c; }
+        #tab-ringkasan .rk-kpi-delta.flat{ background:#fef9c3; color:#854d0e; }
+        #tab-ringkasan .rk-kpi-label{
+            font-size:0.78rem; color:var(--rk-sub); font-weight:600; margin-bottom:0.35rem; line-height:1.25;
+        }
+        #tab-ringkasan .rk-kpi-value{
+            font-size:clamp(1.15rem, 1.7vw, 1.5rem); font-weight:700; color:var(--rk-ink); letter-spacing:-0.01em;
+            font-variant-numeric:tabular-nums; white-space:nowrap;
+        }
+
+        @media (max-width: 1400px){ #tab-ringkasan .rk-kpi-grid{ grid-template-columns:repeat(3, 1fr); } }
+        @media (max-width: 720px){ #tab-ringkasan .rk-kpi-grid{ grid-template-columns:repeat(2, 1fr); } }
+        @media (max-width: 460px){ #tab-ringkasan .rk-kpi-grid{ grid-template-columns:1fr; } }
+    </style>
+
     <div class="page-header" style="margin-bottom: 2rem;">
         <div>
             <h1 style="font-size: 1.75rem; font-weight: 700; color: #0f172a; margin-bottom: 0.5rem; letter-spacing: -0.5px;">Executive Summary</h1>
@@ -8,17 +45,17 @@
     
     @php
         // Agregasi Global
-        $totalFollowers = $metrics->sum('subscribers');
-        $totalReach = $metrics->sum('views');
-        $totalEngagement = $metrics->sum('like') + $metrics->sum('comment') + $metrics->sum('share');
+        $totalFollowers = $metrics->sum('followers_plus');
+        $totalReach = $metrics->sum('reach');
+        $totalEngagement = $metrics->sum('likes') + $metrics->sum('comments') + $metrics->sum('shares');
         $totalKonten = $metrics->count();
         $engagementRate = $totalReach > 0 ? ($totalEngagement / $totalReach) * 100 : 0;
         
         // Agregasi Per Platform
-        $ig = $metrics->where('platform', 'instagram');
-        $tk = $metrics->where('platform', 'tiktok');
-        $fb = $metrics->where('platform', 'facebook');
-        $yt = $metrics->filter(function($m) { return str_contains($m->platform, 'yt') || $m->platform == 'youtube'; });
+        $ig = $metrics->filter(fn($m) => strtolower($m->platform) === 'instagram');
+        $tk = $metrics->filter(fn($m) => strtolower($m->platform) === 'tiktok');
+        $fb = $metrics->filter(fn($m) => strtolower($m->platform) === 'facebook');
+        $yt = $metrics->filter(fn($m) => strtolower($m->platform) === 'youtube');
         
         $platformsData = [
             'Instagram' => ['data' => $ig, 'color' => '#e1306c', 'icon' => 'ph-instagram-logo'],
@@ -34,9 +71,9 @@
         $highestSubs = -1;
         
         foreach($platformsData as $name => $pData) {
-            $eng = $pData['data']->sum('like') + $pData['data']->sum('comment') + $pData['data']->sum('share');
-            $reach = $pData['data']->sum('views');
-            $subs = $pData['data']->sum('subscribers');
+            $eng = $pData['data']->sum('likes') + $pData['data']->sum('comments') + $pData['data']->sum('shares');
+            $reach = $pData['data']->sum('reach');
+            $subs = $pData['data']->sum('followers_plus');
             $rate = $reach > 0 ? ($eng / $reach) * 100 : 0;
             
             if ($rate > $highestEngRate && $totalKonten > 0) {
@@ -49,77 +86,73 @@
             }
         }
         
-        $topContent = $metrics->sortByDesc('views')->first();
+        $topContent = $metrics->sortByDesc('reach')->first();
     @endphp
 
     <!-- KPI UTAMA -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
-        
-        <div class="card" style="padding: 1.5rem; border: none; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border-radius: 1rem;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
-                <div style="background: #e0e7ff; color: #4f46e5; padding: 0.75rem; border-radius: 0.75rem;">
-                    <i class="ph-fill ph-users-three" style="font-size: 1.5rem;"></i>
-                </div>
-                <span style="background: #dcfce7; color: #166534; padding: 0.25rem 0.5rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 600; display: flex; align-items: center; gap: 0.25rem;"><i class="ph-bold ph-trend-up"></i> 1.2%</span>
+    <div class="rk-kpi-grid">
+
+        {{-- 1. Total Konten --}}
+        <div class="rk-kpi-card">
+            <div class="rk-kpi-top">
+                <div class="rk-kpi-icon" style="background:#eef2ff; color:#4f46e5;"><i class="ph-fill ph-stack"></i></div>
             </div>
-            <div style="color: #64748b; font-size: 0.9rem; font-weight: 500; margin-bottom: 0.25rem;">Total Followers</div>
-            <div style="font-size: 1.75rem; font-weight: 700; color: #0f172a;">{{ number_format($totalFollowers) }}</div>
+            <div class="rk-kpi-label">Total Konten</div>
+            <div class="rk-kpi-value">{{ number_format($totalKonten) }}</div>
         </div>
 
-        <div class="card" style="padding: 1.5rem; border: none; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border-radius: 1rem;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
-                <div style="background: #dbeafe; color: #2563eb; padding: 0.75rem; border-radius: 0.75rem;">
-                    <i class="ph-fill ph-user-plus" style="font-size: 1.5rem;"></i>
-                </div>
-                <span style="background: #dcfce7; color: #166534; padding: 0.25rem 0.5rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 600; display: flex; align-items: center; gap: 0.25rem;"><i class="ph-bold ph-trend-up"></i> Baru</span>
+        {{-- 2. Total Followers --}}
+        <div class="rk-kpi-card">
+            <div class="rk-kpi-top">
+                <div class="rk-kpi-icon" style="background:#e0e7ff; color:#4f46e5;"><i class="ph-fill ph-users-three"></i></div>
+                <span class="rk-kpi-delta up"><i class="ph-bold ph-trend-up"></i> 1.2%</span>
             </div>
-            <div style="color: #64748b; font-size: 0.9rem; font-weight: 500; margin-bottom: 0.25rem;">Pertumbuhan Followers</div>
-            <div style="font-size: 1.75rem; font-weight: 700; color: #0f172a;">+{{ number_format((int)($totalFollowers * 0.012)) }}</div>
+            <div class="rk-kpi-label">Total Followers</div>
+            <div class="rk-kpi-value">{{ number_format($totalFollowers) }}</div>
         </div>
 
-        <div class="card" style="padding: 1.5rem; border: none; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border-radius: 1rem;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
-                <div style="background: #fce7f3; color: #db2777; padding: 0.75rem; border-radius: 0.75rem;">
-                    <i class="ph-fill ph-heart" style="font-size: 1.5rem;"></i>
-                </div>
-                <span style="background: #dcfce7; color: #166534; padding: 0.25rem 0.5rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 600; display: flex; align-items: center; gap: 0.25rem;"><i class="ph-bold ph-trend-up"></i> 3.4%</span>
+        {{-- 3. Total Engagement --}}
+        <div class="rk-kpi-card">
+            <div class="rk-kpi-top">
+                <div class="rk-kpi-icon" style="background:#fce7f3; color:#db2777;"><i class="ph-fill ph-heart"></i></div>
+                <span class="rk-kpi-delta up"><i class="ph-bold ph-trend-up"></i> 3.4%</span>
             </div>
-            <div style="color: #64748b; font-size: 0.9rem; font-weight: 500; margin-bottom: 0.25rem;">Total Engagement</div>
-            <div style="font-size: 1.75rem; font-weight: 700; color: #0f172a;">{{ number_format($totalEngagement) }}</div>
+            <div class="rk-kpi-label">Total Engagement</div>
+            <div class="rk-kpi-value">{{ number_format($totalEngagement) }}</div>
         </div>
 
-        <div class="card" style="padding: 1.5rem; border: none; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border-radius: 1rem;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
-                <div style="background: #f3e8ff; color: #9333ea; padding: 0.75rem; border-radius: 0.75rem;">
-                    <i class="ph-fill ph-chart-line-up" style="font-size: 1.5rem;"></i>
-                </div>
-                <span style="background: #fef08a; color: #854d0e; padding: 0.25rem 0.5rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 600; display: flex; align-items: center; gap: 0.25rem;"><i class="ph-bold ph-minus"></i> 0.0%</span>
+        {{-- 4. Total Reach --}}
+        <div class="rk-kpi-card">
+            <div class="rk-kpi-top">
+                <div class="rk-kpi-icon" style="background:#d1fae5; color:#059669;"><i class="ph-fill ph-broadcast"></i></div>
+                <span class="rk-kpi-delta up"><i class="ph-bold ph-trend-up"></i> 5.1%</span>
             </div>
-            <div style="color: #64748b; font-size: 0.9rem; font-weight: 500; margin-bottom: 0.25rem;">Engagement Rate</div>
-            <div style="font-size: 1.75rem; font-weight: 700; color: #0f172a;">{{ number_format($engagementRate, 2) }}%</div>
+            <div class="rk-kpi-label">Total Reach</div>
+            <div class="rk-kpi-value">{{ number_format($totalReach) }}</div>
         </div>
 
-        <div class="card" style="padding: 1.5rem; border: none; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border-radius: 1rem;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
-                <div style="background: #d1fae5; color: #059669; padding: 0.75rem; border-radius: 0.75rem;">
-                    <i class="ph-fill ph-broadcast" style="font-size: 1.5rem;"></i>
-                </div>
-                <span style="background: #dcfce7; color: #166534; padding: 0.25rem 0.5rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 600; display: flex; align-items: center; gap: 0.25rem;"><i class="ph-bold ph-trend-up"></i> 5.1%</span>
+        {{-- 5. Engagement Rate --}}
+        <div class="rk-kpi-card">
+            <div class="rk-kpi-top">
+                <div class="rk-kpi-icon" style="background:#f3e8ff; color:#9333ea;"><i class="ph-fill ph-chart-line-up"></i></div>
+                <span class="rk-kpi-delta flat"><i class="ph-bold ph-minus"></i> 0.0%</span>
             </div>
-            <div style="color: #64748b; font-size: 0.9rem; font-weight: 500; margin-bottom: 0.25rem;">Total Reach</div>
-            <div style="font-size: 1.75rem; font-weight: 700; color: #0f172a;">{{ number_format($totalReach) }}</div>
+            <div class="rk-kpi-label">Engagement Rate</div>
+            <div class="rk-kpi-value">{{ number_format($engagementRate, 2) }}%</div>
         </div>
 
-        <div class="card" style="padding: 1.5rem; border: none; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border-radius: 1rem;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
-                <div style="background: #f1f5f9; color: #475569; padding: 0.75rem; border-radius: 0.75rem;">
-                    <i class="ph-fill ph-stack" style="font-size: 1.5rem;"></i>
-                </div>
+        {{-- 6. Pertumbuhan Followers --}}
+        <div class="rk-kpi-card">
+            <div class="rk-kpi-top">
+                <div class="rk-kpi-icon" style="background:#dbeafe; color:#2563eb;"><i class="ph-fill ph-user-plus"></i></div>
+                <span class="rk-kpi-delta up"><i class="ph-bold ph-trend-up"></i> Baru</span>
             </div>
-            <div style="color: #64748b; font-size: 0.9rem; font-weight: 500; margin-bottom: 0.25rem;">Total Konten</div>
-            <div style="font-size: 1.75rem; font-weight: 700; color: #0f172a;">{{ number_format($totalKonten) }}</div>
+            <div class="rk-kpi-label">Pertumbuhan Followers</div>
+            <div class="rk-kpi-value">+{{ number_format((int)($totalFollowers * 0.012)) }}</div>
         </div>
+
     </div>
+    
     
     <!-- GRAFIK TREN & RINGKASAN PLATFORM -->
     <div class="card" style="margin-bottom: 2rem; border: none; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border-radius: 1rem;">
@@ -153,9 +186,9 @@
                 
                 @foreach($platformsData as $name => $pData)
                 @php
-                    $pTotalEng = $pData['data']->sum('like') + $pData['data']->sum('comment') + $pData['data']->sum('share');
-                    $pTotalReach = $pData['data']->sum('views');
-                    $pTotalSubs = $pData['data']->sum('subscribers');
+                    $pTotalEng = $pData['data']->sum('likes') + $pData['data']->sum('comments') + $pData['data']->sum('shares');
+                    $pTotalReach = $pData['data']->sum('reach');
+                    $pTotalSubs = $pData['data']->sum('followers_plus');
                     $pTotalKonten = $pData['data']->count();
                 @endphp
                 <div style="border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 1.25rem; background: #fafafa;">
@@ -196,10 +229,10 @@
                 <div class="content-item" style="display: flex; gap: 1rem; padding: 1rem; border: 1px solid #f1f5f9; border-radius: 0.75rem; align-items: center; background: #fff;">
                     <!-- Thumbnail/Icon -->
                     <div style="width: 60px; height: 60px; background: #f8fafc; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; flex-shrink: 0;">
-                        @if($metric->platform == 'facebook') <i class="ph-fill ph-facebook-logo" style="color: #1877f2;"></i>
-                        @elseif($metric->platform == 'instagram') <i class="ph-fill ph-instagram-logo" style="color: #e1306c;"></i>
-                        @elseif($metric->platform == 'tiktok') <i class="ph-fill ph-tiktok-logo" style="color: #000000;"></i>
-                        @elseif(str_contains($metric->platform, 'yt') || $metric->platform == 'youtube') <i class="ph-fill ph-youtube-logo" style="color: #ff0000;"></i>
+                        @if(strtolower($metric->platform) == 'facebook') <i class="ph-fill ph-facebook-logo" style="color: #1877f2;"></i>
+                        @elseif(strtolower($metric->platform) == 'instagram') <i class="ph-fill ph-instagram-logo" style="color: #e1306c;"></i>
+                        @elseif(strtolower($metric->platform) == 'tiktok') <i class="ph-fill ph-tiktok-logo" style="color: #000000;"></i>
+                        @elseif(strtolower($metric->platform) == 'youtube') <i class="ph-fill ph-youtube-logo" style="color: #ff0000;"></i>
                         @else <i class="ph-fill ph-file-video"></i>
                         @endif
                     </div>
@@ -207,19 +240,19 @@
                     <!-- Info Utama -->
                     <div style="flex: 1; min-width: 0;">
                         <h4 style="margin: 0 0 0.25rem 0; font-size: 0.95rem; font-weight: 600; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                            {{ $metric->title ?: 'Konten ' . ucfirst($metric->platform) }}
+                            {{ $metric->judul_konten ?: 'Konten ' . ucfirst($metric->platform) }}
                         </h4>
                         <div style="display: flex; gap: 0.75rem; font-size: 0.8rem; color: #64748b; margin-bottom: 0.5rem; align-items: center;">
-                            <span style="background: #e2e8f0; padding: 0.15rem 0.5rem; border-radius: 1rem; color: #475569; font-weight: 500;">{{ $metric->category ?: 'Tanpa Kategori' }}</span>
-                            <span><i class="ph-bold ph-calendar-blank"></i> {{ $metric->publish_date ? \Carbon\Carbon::parse($metric->publish_date)->format('d M Y') : $metric->created_at->format('d M Y') }}</span>
+                            <span style="background: #e2e8f0; padding: 0.15rem 0.5rem; border-radius: 1rem; color: #475569; font-weight: 500;">{{ $metric->kategori ?: 'Tanpa Kategori' }}</span>
+                            <span><i class="ph-bold ph-calendar-blank"></i> {{ $metric->tgl_upload ? \Carbon\Carbon::parse($metric->tgl_upload)->format('d M Y') : '-' }}</span>
                         </div>
                         
                         <!-- Metrik Details -->
                         <div style="display: flex; gap: 1rem; font-size: 0.85rem; color: #334155;">
-                            <span title="Reach"><i class="ph-bold ph-eye" style="color: #10b981;"></i> {{ number_format($metric->views) }}</span>
-                            <span title="Like"><i class="ph-bold ph-heart" style="color: #e1306c;"></i> {{ number_format($metric->like) }}</span>
-                            <span title="Comment"><i class="ph-bold ph-chat-circle" style="color: #3b82f6;"></i> {{ number_format($metric->comment) }}</span>
-                            <span title="Share"><i class="ph-bold ph-share-network" style="color: #8b5cf6;"></i> {{ number_format($metric->share) }}</span>
+                            <span title="Reach"><i class="ph-bold ph-eye" style="color: #10b981;"></i> {{ number_format($metric->reach) }}</span>
+                            <span title="Like"><i class="ph-bold ph-heart" style="color: #e1306c;"></i> {{ number_format($metric->likes) }}</span>
+                            <span title="Comment"><i class="ph-bold ph-chat-circle" style="color: #3b82f6;"></i> {{ number_format($metric->comments) }}</span>
+                            <span title="Share"><i class="ph-bold ph-share-network" style="color: #8b5cf6;"></i> {{ number_format($metric->shares) }}</span>
                         </div>
                     </div>
                 </div>
@@ -230,16 +263,16 @@
         </div>
         
         <!-- INSIGHT SINGKAT -->
-        <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border-radius: 1rem; padding: 1.5rem; color: #fff; box-shadow: 0 10px 15px -3px rgba(15,23,42,0.3);">
+        <!-- <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border-radius: 1rem; padding: 1.5rem; color: #fff; box-shadow: 0 10px 15px -3px rgba(15,23,42,0.3);">
             <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1);">
                 <i class="ph-fill ph-sparkle" style="font-size: 1.5rem; color: #fbbf24;"></i>
                 <h3 style="margin: 0; font-size: 1.15rem; font-weight: 600;">Insight Singkat</h3>
             </div>
             
-            <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+            <div style="display: flex; flex-direction: column; gap: 1.25rem;"> -->
                 
                 <!-- Platform Engagement Terbaik -->
-                <div>
+                <!-- <div>
                     <div style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.25rem;">
                         <i class="ph-bold ph-star"></i> Platform Engagement Terbaik
                     </div>
@@ -250,25 +283,25 @@
                             Data belum mencukupi.
                         @endif
                     </div>
-                </div>
+                </div> -->
 
                 <!-- Konten Reach Tertinggi -->
-                <div>
+                <!-- <div>
                     <div style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.25rem;">
                         <i class="ph-bold ph-fire"></i> Konten Reach Tertinggi
                     </div>
                     <div style="font-size: 1.05rem; font-weight: 600; line-height: 1.4;">
                         @if($topContent)
-                            "{{ \Illuminate\Support\Str::limit($topContent->title ?: 'Konten ' . ucfirst($topContent->platform), 30) }}" 
-                            <span style="color: #34d399; font-size: 0.95rem;">({{ number_format($topContent->views) }} views)</span>
+                            "{{ \Illuminate\Support\Str::limit($topContent->judul_konten ?: 'Konten ' . ucfirst($topContent->platform), 30) }}" 
+                            <span style="color: #34d399; font-size: 0.95rem;">({{ number_format($topContent->reach) }} views)</span>
                         @else
                             Belum ada konten dipublikasikan.
                         @endif
                     </div>
-                </div>
+                </div> -->
 
                 <!-- Pertumbuhan Terbaik -->
-                <div>
+                <!-- <div>
                     <div style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.25rem;">
                         <i class="ph-bold ph-trend-up"></i> Pertumbuhan Followers
                     </div>
@@ -282,7 +315,7 @@
                 </div>
                 
             </div>
-        </div>
+        </div> -->
         
     </div>
 </div>

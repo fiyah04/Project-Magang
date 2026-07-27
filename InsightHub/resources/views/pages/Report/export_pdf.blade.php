@@ -66,22 +66,22 @@
         <tbody>
             @forelse($metrics as $index => $row)
             @php
-                $rowEng = $row->like + $row->comment + $row->share;
-                $rowEr = $row->views > 0 ? round(($rowEng / $row->views) * 100, 2) : 0;
+                $rowEng = $row->likes + $row->comments + $row->shares;
+                $rowEr = $row->reach > 0 ? round(($rowEng / $row->reach) * 100, 2) : 0;
             @endphp
             <tr>
                 <td class="text-center">{{ $index + 1 }}</td>
-                <td class="text-center">{{ $row->publish_date ? \Carbon\Carbon::parse($row->publish_date)->format('d/m/y') : '-' }}</td>
+                <td class="text-center">{{ $row->tgl_upload ? \Carbon\Carbon::parse($row->tgl_upload)->format('d/m/y') : '-' }}</td>
                 <td class="text-center">{{ ucfirst($row->platform) }}</td>
-                <td class="text-center">{{ $row->content_type ?: '-' }}</td>
-                <td>{{ $row->category ?: '-' }}</td>
-                <td>{{ \Illuminate\Support\Str::limit($row->title ?: '-', 40) }}</td>
-                <td class="text-right">{{ number_format($row->views) }}</td>
-                <td class="text-right">{{ number_format($row->like) }}</td>
-                <td class="text-right">{{ number_format($row->comment) }}</td>
-                <td class="text-right">{{ number_format($row->share) }}</td>
+                <td class="text-center">{{ $row->jenis ?: '-' }}</td>
+                <td>{{ $row->kategori ?: '-' }}</td>
+                <td>{{ \Illuminate\Support\Str::limit($row->judul_konten ?: '-', 40) }}</td>
+                <td class="text-right">{{ number_format($row->reach) }}</td>
+                <td class="text-right">{{ number_format($row->likes) }}</td>
+                <td class="text-right">{{ number_format($row->comments) }}</td>
+                <td class="text-right">{{ number_format($row->shares) }}</td>
                 <td class="text-right">{{ $rowEr }}%</td>
-                <td class="text-right">{{ number_format($row->subscribers) }}</td>
+                <td class="text-right">{{ number_format($row->followers_plus) }}</td>
             </tr>
             @empty
             <tr>

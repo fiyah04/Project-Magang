@@ -174,3 +174,72 @@
     background: #e0f2fe;
     border-color: #7dd3fc;
 }
+
+/* ----- Platform Selector Sticky Panel & Layout ----- */
+#tab-input .page-header {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 70px; /* Sesuai tinggi topbar (70px) */
+    z-index: 30;
+    background-color: #f8f9fc; /* Sama dengan var(--bg-color), menutup form saat di-scroll */
+    margin-top: 0;
+    margin-bottom: 1.5rem !important;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+    transition: all 0.2s ease;
+}
+
+.platform-layout-grid {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 2rem;
+}
+
+.platform-selector-panel {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 180px; /* Tepat di bawah page-header yang sticky (70px + ~90px + gap) */
+    align-self: start;
+    max-height: calc(100vh - 200px);
+    overflow-y: auto;
+    z-index: 10;
+}
+
+/* Scrollbar styles for selector panel */
+.platform-selector-panel::-webkit-scrollbar {
+    width: 4px;
+}
+.platform-selector-panel::-webkit-scrollbar-track {
+    background: transparent;
+}
+.platform-selector-panel::-webkit-scrollbar-thumb {
+    background: #e2e8f0;
+    border-radius: 4px;
+}
+.platform-selector-panel::-webkit-scrollbar-thumb:hover {
+    background: #cbd5e1;
+}
+
+/* Disable sticky positioning on tablet & mobile */
+@media (max-width: 992px) {
+    #tab-input .page-header {
+        position: static !important;
+        top: auto !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        background-color: transparent !important;
+    }
+
+    .platform-layout-grid {
+        grid-template-columns: 1fr !important;
+        gap: 1.5rem !important;
+    }
+
+    .platform-selector-panel {
+        position: static !important;
+        max-height: none !important;
+        overflow-y: visible !important;
+        width: 100%;
+    }
+}
+

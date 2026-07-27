@@ -7,8 +7,8 @@
     <!-- Phosphor Icons -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/input.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}?v={{ time() }}">
+    <link rel="stylesheet" href="{{ asset('css/input.css') }}?v={{ time() }}">
 </head>
 <body>
 
@@ -32,15 +32,25 @@
             <a class="nav-item" onclick="switchTab('laporan', this)">
                 <i class="ph ph-file-text"></i> Laporan
             </a>
-            <a class="nav-item" style="margin-top: 1rem;">
-                <i class="ph ph-gear"></i> Pengaturan
+            <a class="nav-item" style="margin-top: 1rem;" href="{{ route('profile.show') }}">
+                <i class="ph ph-gear"></i> Profile
             </a>
         </nav>
         
         <div class="sidebar-footer">
-            <a class="nav-item" style="padding-left: 0;">
-                <i class="ph ph-question"></i> Bantuan
+            <a class="user-logout-card" onclick="event.preventDefault(); document.getElementById('logout-form').submit();" title="Logout">
+                @if(auth()->user()->avatar)
+                    <img src="{{ asset(auth()->user()->avatar) }}" alt="Logout" class="user-card-avatar">
+                @else
+                    <div class="user-card-avatar-initials">
+                        {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
+                    </div>
+                @endif
+                <span class="user-card-logout-text">Logout</span>
             </a>
+            <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
+                @csrf
+            </form>
         </div>
     </aside>
 
@@ -51,20 +61,20 @@
         <header class="topbar">
             <div class="search-bar">
                 <i class="ph ph-magnifying-glass"></i>
-                <input type="text" placeholder="Cari data atau laporan...">
+                <input type="text" id="global-search" placeholder="Cari data atau laporan..." autocomplete="off">
+                <span class="search-shortcut">/</span>
             </div>
             
             <div class="topbar-actions">
-                <button class="btn">Export</button>
-                <button class="btn btn-primary"><i class="ph ph-plus"></i> Add Data</button>
+                <button class="btn" id="topbar-export">Export</button>
                 
-                <div style="width: 1px; height: 24px; background: #e2e8f0; margin: 0 0.5rem;"></div>
+                <div id="topbar-divider" style="width: 1px; height: 24px; background: #e2e8f0; margin: 0 0.5rem;"></div>
                 
-                <button class="icon-btn"><i class="ph ph-bell"></i></button>
-                <button class="icon-btn"><i class="ph ph-calendar-blank"></i></button>
+                <button class="icon-btn" id="topbar-notification"><i class="ph ph-bell"></i></button>
+                <button class="icon-btn" id="topbar-calendar"><i class="ph ph-calendar-blank"></i></button>
                 
                 <div class="user-profile">
-                    <img src="https://ui-avatars.com/api/?name=Admin+Pro&background=random" alt="User">
+                    <img src="{{ auth()->user()->avatar ? asset(auth()->user()->avatar) : 'https://ui-avatars.com/api/?name=' . urlencode(auth()->user()->name) . '&background=003EA8&color=fff&bold=true' }}" alt="{{ auth()->user()->name }}">
                 </div>
             </div>
         </header>
@@ -99,6 +109,34 @@
             // Add active class to selected tab and nav item
             document.getElementById('tab-' + tabId).classList.add('active');
             if (element) element.classList.add('active');
+
+            // Clear search when switching tabs
+            const globalSearch = document.getElementById('global-search');
+            if (globalSearch) {
+                globalSearch.value = '';
+                // Reset visibility of filtered elements
+                document.querySelectorAll('.data-table tbody tr, .rk-kpi-card, .integration-card, .content-item').forEach(el => {
+                    el.style.display = '';
+                });
+            }
+
+            // Hide/Show topbar actions specifically for Input Data tab
+            const topbarExport = document.getElementById('topbar-export');
+            const topbarDivider = document.getElementById('topbar-divider');
+            const topbarNotification = document.getElementById('topbar-notification');
+            const topbarCalendar = document.getElementById('topbar-calendar');
+
+            if (tabId === 'input') {
+                if (topbarExport) topbarExport.style.display = 'none';
+                if (topbarDivider) topbarDivider.style.display = 'none';
+                if (topbarNotification) topbarNotification.style.display = 'none';
+                if (topbarCalendar) topbarCalendar.style.display = 'none';
+            } else {
+                if (topbarExport) topbarExport.style.display = '';
+                if (topbarDivider) topbarDivider.style.display = '';
+                if (topbarNotification) topbarNotification.style.display = '';
+                if (topbarCalendar) topbarCalendar.style.display = '';
+            }
         }
 
         // ---- Auto switch tab based on URL query param ----
@@ -112,6 +150,46 @@
                 window.scrollTo({ top: 0 });
             }
         })();
+
+        // ---- Global Search Filter ----
+        const globalSearch = document.getElementById('global-search');
+        if (globalSearch) {
+            globalSearch.addEventListener('input', function(e) {
+                const query = e.target.value.toLowerCase().trim();
+                const activeContainer = document.querySelector('.dashboard-container.active');
+                if (!activeContainer) return;
+
+                // 1. Filter table rows
+                const rows = activeContainer.querySelectorAll('.data-table tbody tr');
+                if (rows.length > 0) {
+                    rows.forEach(row => {
+                        if (row.id === 'empty-search-row') return;
+                        const text = row.textContent.toLowerCase();
+                        row.style.display = text.includes(query) ? '' : 'none';
+                    });
+                }
+
+                // 2. Filter cards & list items
+                const cards = activeContainer.querySelectorAll('.rk-kpi-card, .integration-card, .content-item');
+                if (cards.length > 0) {
+                    cards.forEach(card => {
+                        const text = card.textContent.toLowerCase();
+                        card.style.display = text.includes(query) ? '' : 'none';
+                    });
+                }
+            });
+        }
+
+        // Keyboard Hotkey '/' to focus search input
+        document.addEventListener('keydown', function(e) {
+            if (e.key === '/' && document.activeElement !== globalSearch && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT' && document.activeElement.tagName !== 'TEXTAREA') {
+                e.preventDefault();
+                if (globalSearch) {
+                    globalSearch.focus();
+                    globalSearch.select();
+                }
+            }
+        });
     </script>
 </body>
 </html>

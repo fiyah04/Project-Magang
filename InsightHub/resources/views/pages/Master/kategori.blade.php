@@ -7,8 +7,8 @@
     <!-- Phosphor Icons -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/input.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}?v={{ time() }}">
+    <link rel="stylesheet" href="{{ asset('css/input.css') }}?v={{ time() }}">
     <style>
         .modal {
             display: none; 
@@ -41,6 +41,114 @@
         
         .action-group { display: flex; gap: 0.5rem; justify-content: flex-end; }
         .header-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        
+        /* Modern Delete Modal Specifics */
+        .modal-delete-content {
+            background-color: #fff;
+            padding: 2.25rem 2rem;
+            border-radius: 1rem;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            text-align: center;
+            transform: scale(0.95);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .modal.active .modal-delete-content {
+            transform: scale(1);
+        }
+        .delete-icon-wrapper {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background-color: #fee2e2;
+            color: #ef4444;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            margin: 0 auto 1.25rem;
+            box-shadow: 0 0 0 8px #fef2f2;
+        }
+        .delete-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 0.5rem;
+        }
+        .delete-message {
+            font-size: 0.9rem;
+            color: #64748b;
+            line-height: 1.5;
+            margin-bottom: 1.25rem;
+        }
+        .delete-message strong {
+            color: #0f172a;
+            font-weight: 600;
+        }
+        .delete-warning-box {
+            background-color: #fffbeb;
+            border: 1px solid #fef3c7;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            text-align: left;
+            margin-bottom: 1.5rem;
+        }
+        .delete-warning-box i {
+            color: #d97706;
+            font-size: 1.15rem;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+        .delete-warning-box span {
+            font-size: 0.78rem;
+            color: #b45309;
+            font-weight: 500;
+            line-height: 1.45;
+        }
+        .modal-delete-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
+        .modal-delete-actions button {
+            flex: 1;
+            justify-content: center;
+            padding: 0.75rem 1rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn-neutral-flat {
+            background-color: #f1f5f9;
+            color: #475569;
+        }
+        .btn-neutral-flat:hover {
+            background-color: #e2e8f0;
+            color: #1e293b;
+        }
+        .btn-danger-solid {
+            background-color: #ef4444;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
+        }
+        .btn-danger-solid:hover {
+            background-color: #dc2626;
+            box-shadow: 0 6px 16px rgba(239, 68, 68, 0.35);
+        }
+        .spin {
+            animation: spinning 0.85s linear infinite;
+        }
+        @keyframes spinning { to { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
@@ -65,10 +173,14 @@
     <main class="main-content">
         <!-- Topbar -->
         <header class="topbar">
-            <div class="search-bar"></div>
+            <div class="search-bar">
+                <i class="ph ph-magnifying-glass"></i>
+                <input type="text" id="kategori-search" placeholder="Cari kategori..." autocomplete="off">
+                <span class="search-shortcut">/</span>
+            </div>
             <div class="topbar-actions">
                 <div class="user-profile">
-                    <img src="https://ui-avatars.com/api/?name=Admin+Pro&background=random" alt="User">
+                    <img src="{{ auth()->user()->avatar ? asset(auth()->user()->avatar) : 'https://ui-avatars.com/api/?name=' . urlencode(auth()->user()->name) . '&background=003EA8&color=fff&bold=true' }}" alt="{{ auth()->user()->name }}">
                 </div>
             </div>
         </header>
@@ -154,10 +266,10 @@
                                         <button class="btn btn-warning" onclick="editKategori('{{ $kategori->id }}', '{{ $kategori->platform }}', '{{ $kategori->nama_kategori }}')" style="padding: 0.4rem 0.75rem; font-size: 0.85rem; display: flex; align-items: center; gap: 0.25rem; border-radius: 6px;">
                                             <i class="ph-bold ph-pencil-simple"></i> Edit
                                         </button>
-                                        <form action="{{ route('kategori.destroy', $kategori->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Hapus Kategori: Apakah Anda yakin ingin menghapus kategori \'{{ $kategori->nama_kategori }}\'?\n\nCatatan: Kategori tidak dapat dihapus jika masih digunakan oleh data laporan.');">
+                                        <form action="{{ route('kategori.destroy', $kategori->id) }}" method="POST" style="display:inline;" class="delete-form" data-name="{{ $kategori->nama_kategori }}">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn btn-danger" style="padding: 0.4rem 0.75rem; font-size: 0.85rem; display: flex; align-items: center; gap: 0.25rem; border-radius: 6px;">
+                                            <button type="button" class="btn btn-danger btn-delete-trigger" style="padding: 0.4rem 0.75rem; font-size: 0.85rem; display: flex; align-items: center; gap: 0.25rem; border-radius: 6px;">
                                                 <i class="ph-bold ph-trash"></i> Hapus
                                             </button>
                                         </form>
@@ -239,6 +351,27 @@
                 </div>
             </div>
 
+            <!-- Modal Konfirmasi Hapus Kategori -->
+            <div id="deleteConfirmModal" class="modal">
+                <div class="modal-delete-content">
+                    <div class="delete-icon-wrapper">
+                        <i class="ph-bold ph-trash"></i>
+                    </div>
+                    <h3 class="delete-title">Hapus Kategori?</h3>
+                    <p class="delete-message">Apakah Anda yakin ingin menghapus kategori <strong id="delete-item-name"></strong>? Tindakan ini tidak dapat dibatalkan.</p>
+                    <div class="delete-warning-box">
+                        <i class="ph-bold ph-info"></i>
+                        <span>Catatan: Kategori tidak dapat dihapus jika masih digunakan oleh data laporan.</span>
+                    </div>
+                    <div class="modal-delete-actions">
+                        <button type="button" class="btn-neutral-flat" onclick="closeDeleteModal()">Batal</button>
+                        <button type="button" id="confirm-delete-btn" class="btn-danger-solid">
+                            <i class="ph-bold ph-trash"></i> Ya, Hapus
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <script>
                 function openModal(id) {
                     document.getElementById(id).classList.add('active');
@@ -254,10 +387,87 @@
                     openModal('editModal');
                 }
 
+                // Delete Confirmation Flow
+                let formToSubmit = null;
+                document.querySelectorAll('.btn-delete-trigger').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const form = this.closest('.delete-form');
+                        const name = form.getAttribute('data-name');
+                        formToSubmit = form;
+                        
+                        document.getElementById('delete-item-name').textContent = name;
+                        openModal('deleteConfirmModal');
+                    });
+                });
+
+                document.getElementById('confirm-delete-btn').addEventListener('click', function() {
+                    if (formToSubmit) {
+                        this.disabled = true;
+                        this.innerHTML = '<i class="ph ph-circle-notch spin"></i> Menghapus...';
+                        formToSubmit.submit();
+                    }
+                });
+
+                function closeDeleteModal() {
+                    closeModal('deleteConfirmModal');
+                    formToSubmit = null;
+                }
+
+                // Table search filter
+                const searchInput = document.getElementById('kategori-search');
+                if (searchInput) {
+                    searchInput.addEventListener('input', function(e) {
+                        const query = e.target.value.toLowerCase().trim();
+                        const rows = document.querySelectorAll('.data-table tbody tr');
+                        let matchCount = 0;
+
+                        rows.forEach(row => {
+                            // Skip empty row if exists
+                            if (row.cells.length < 3) return;
+                            
+                            const name = row.cells[1].textContent.toLowerCase();
+                            const platform = row.cells[2].textContent.toLowerCase();
+                            
+                            if (name.includes(query) || platform.includes(query)) {
+                                row.style.display = '';
+                                matchCount++;
+                            } else {
+                                row.style.display = 'none';
+                            }
+                        });
+
+                        // Handle empty result display
+                        let emptyRow = document.getElementById('empty-search-row');
+                        if (matchCount === 0) {
+                            if (!emptyRow) {
+                                const tbody = document.querySelector('.data-table tbody');
+                                emptyRow = document.createElement('tr');
+                                emptyRow.id = 'empty-search-row';
+                                emptyRow.innerHTML = `<td colspan="5" style="text-align: center; color: #64748b; padding: 3rem;">Tidak ada kategori yang cocok dengan pencarian "${e.target.value}".</td>`;
+                                tbody.appendChild(emptyRow);
+                            }
+                        } else if (emptyRow) {
+                            emptyRow.remove();
+                        }
+                    });
+                }
+
+                // Keyboard Hotkey '/' to focus search input
+                document.addEventListener('keydown', function(e) {
+                    if (e.key === '/' && document.activeElement !== searchInput && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT' && document.activeElement.tagName !== 'TEXTAREA') {
+                        e.preventDefault();
+                        if (searchInput) {
+                            searchInput.focus();
+                            searchInput.select();
+                        }
+                    }
+                });
+
                 // Close modal if clicking outside
                 window.onclick = function(event) {
                     if (event.target.classList.contains('modal')) {
                         event.target.classList.remove('active');
+                        formToSubmit = null;
                     }
                 }
             </script>

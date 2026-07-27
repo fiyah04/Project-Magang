@@ -48,24 +48,24 @@
     <tbody>
         @forelse($metrics as $index => $row)
         @php
-            $rowEng = $row->like + $row->comment + $row->share;
-            $rowEr = $row->views > 0 ? round(($rowEng / $row->views) * 100, 2) : 0;
+            $rowEng = $row->likes + $row->comments + $row->shares;
+            $rowEr = $row->reach > 0 ? round(($rowEng / $row->reach) * 100, 2) : 0;
         @endphp
         <tr>
             <td style="border: 1px solid #000; text-align: center;">{{ $index + 1 }}</td>
-            <td style="border: 1px solid #000;">{{ $row->publish_date ? \Carbon\Carbon::parse($row->publish_date)->format('d-m-Y') : '-' }}</td>
+            <td style="border: 1px solid #000;">{{ $row->tgl_upload ? \Carbon\Carbon::parse($row->tgl_upload)->format('d-m-Y') : '-' }}</td>
             <td style="border: 1px solid #000;">{{ ucfirst($row->platform) }}</td>
-            <td style="border: 1px solid #000;">{{ $row->content_type ?: '-' }}</td>
-            <td style="border: 1px solid #000;">{{ $row->category ?: '-' }}</td>
-            <td style="border: 1px solid #000;">{{ $row->title ?: '-' }}</td>
-            <td style="border: 1px solid #000;">{{ $row->url ?: '-' }}</td>
-            <td style="border: 1px solid #000;">{{ $row->views }}</td>
-            <td style="border: 1px solid #000;">{{ $row->views }}</td>
-            <td style="border: 1px solid #000;">{{ $row->like }}</td>
-            <td style="border: 1px solid #000;">{{ $row->comment }}</td>
-            <td style="border: 1px solid #000;">{{ $row->share }}</td>
+            <td style="border: 1px solid #000;">{{ $row->jenis ?: '-' }}</td>
+            <td style="border: 1px solid #000;">{{ $row->kategori ?: '-' }}</td>
+            <td style="border: 1px solid #000;">{{ $row->judul_konten ?: '-' }}</td>
+            <td style="border: 1px solid #000;">{{ $row->link ?: '-' }}</td>
+            <td style="border: 1px solid #000;">{{ $row->reach }}</td>
+            <td style="border: 1px solid #000;">{{ $row->reach }}</td>
+            <td style="border: 1px solid #000;">{{ $row->likes }}</td>
+            <td style="border: 1px solid #000;">{{ $row->comments }}</td>
+            <td style="border: 1px solid #000;">{{ $row->shares }}</td>
             <td style="border: 1px solid #000;">{{ $rowEr }}</td>
-            <td style="border: 1px solid #000;">{{ $row->subscribers }}</td>
+            <td style="border: 1px solid #000;">{{ $row->followers_plus }}</td>
         </tr>
         @empty
         <tr>
