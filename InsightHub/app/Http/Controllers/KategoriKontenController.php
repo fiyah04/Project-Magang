@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\KategoriKonten;
+use App\Models\Platform;
 use Illuminate\Http\Request;
 
 class KategoriKontenController extends Controller
@@ -12,7 +13,15 @@ class KategoriKontenController extends Controller
      */
     public function index()
     {
-        $kategoris = KategoriKonten::orderBy('platform')->orderBy('nama_kategori')->get();
+        // Diurutkan per nama platform lalu nama kategori (dulu: orderBy('platform')).
+        // Karena 'platform' sekarang FK (platform_id), butuh join ke tabel platform.
+        $kategoris = KategoriKonten::query()
+            ->join('platform', 'platform.id', '=', 'kategori_konten.platform_id')
+            ->orderBy('platform.nama')
+            ->orderBy('kategori_konten.nama')
+            ->select('kategori_konten.*', 'platform.nama as platform_nama', 'platform.slug as platform_slug')
+            ->get();
+
         return view('pages.Master.kategori', compact('kategoris'));
     }
 
@@ -21,12 +30,20 @@ class KategoriKontenController extends Controller
      */
     public function store(Request $request)
     {
+        // Form tetap kirim 'platform' sbg string slug (facebook/instagram/tiktok/youtube)
+        // dan 'nama_kategori' sbg nama kategori -> di sini baru dipetakan ke
+        // platform_id + kolom 'nama' sesuai schema v6.
         $validated = $request->validate([
-            'platform' => 'required|string',
-            'nama_kategori' => 'required|string|max:255',
+            'platform'      => 'required|string|exists:platform,slug',
+            'nama_kategori' => 'required|string|max:100',
         ]);
 
-        KategoriKonten::create($validated);
+        $platform = Platform::where('slug', $validated['platform'])->firstOrFail();
+
+        KategoriKonten::create([
+            'nama'        => $validated['nama_kategori'],
+            'platform_id' => $platform->id,
+        ]);
 
         return redirect()->route('kategori.index')->with('success', 'Kategori berhasil ditambahkan.');
     }
@@ -37,12 +54,17 @@ class KategoriKontenController extends Controller
     public function update(Request $request, string $id)
     {
         $validated = $request->validate([
-            'platform' => 'required|string',
-            'nama_kategori' => 'required|string|max:255',
+            'platform'      => 'required|string|exists:platform,slug',
+            'nama_kategori' => 'required|string|max:100',
         ]);
 
+        $platform = Platform::where('slug', $validated['platform'])->firstOrFail();
         $kategori = KategoriKonten::findOrFail($id);
-        $kategori->update($validated);
+
+        $kategori->update([
+            'nama'        => $validated['nama_kategori'],
+            'platform_id' => $platform->id,
+        ]);
 
         return redirect()->route('kategori.index')->with('success', 'Kategori berhasil diperbarui.');
     }
@@ -54,7 +76,9 @@ class KategoriKontenController extends Controller
     {
         $kategori = KategoriKonten::findOrFail($id);
 
-        if ($kategori->metrics()->exists()) {
+        // Pengganti $kategori->metrics()->exists() -> cek ke tabel konten
+        // yang sesuai dengan platform kategori ini (lihat KategoriKonten::hasRelatedMetrics()).
+        if ($kategori->hasRelatedMetrics()) {
             return redirect()->route('kategori.index')->with('error', 'Kategori tidak dapat dihapus karena masih digunakan pada data metrik.');
         }
 

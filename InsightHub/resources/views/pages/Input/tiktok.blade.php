@@ -20,8 +20,8 @@
                     <div class="kategori-wrapper">
                         <select name="category" class="form-control" required>
                             <option value="">-- Pilih Kategori --</option>
-                            @foreach($kategoris->where('platform', 'tiktok') as $kat)
-                                <option value="{{ $kat->nama_kategori }}">{{ $kat->nama_kategori }}</option>
+                            @foreach($kategoris->where('platform.slug', 'tiktok') as $kat)
+                                <option value="{{ $kat->nama }}">{{ $kat->nama }}</option>
                             @endforeach
                         </select>
                         <a href="{{ route('kategori.index') }}" class="btn-tambah-kategori" title="Kelola Kategori" style="text-decoration:none; display:flex; align-items:center;"><i class="ph-bold ph-gear" style="margin-right:4px;"></i> Kelola</a>
@@ -107,14 +107,14 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($metrics->where('platform', 'tiktok') as $metric)
+                    @forelse($metrics->filter(fn($m) => strtolower($m->platform) === 'tiktok') as $metric)
                     <tr>
-                        <td>{{ \Carbon\Carbon::parse($metric->publish_date)->format('d M, Y') }}</td>
-                        <td style="font-weight: 500;">{{ $metric->title }}</td>
-                        <td><span class="badge badge-stable">{{ $metric->content_type }}</span></td>
-                        <td>{{ number_format($metric->views) }}</td>
-                        <td>{{ number_format($metric->like + $metric->comment + $metric->share) }}</td>
-                        <td><a href="https://tiktok.com/{{ $metric->url }}" target="_blank" style="color: var(--primary);">View</a></td>
+                        <td>{{ \Carbon\Carbon::parse($metric->tgl_upload)->format('d M, Y') }}</td>
+                        <td style="font-weight: 500;">{{ $metric->judul_konten }}</td>
+                        <td><span class="badge badge-stable">{{ $metric->jenis }}</span></td>
+                        <td>{{ number_format($metric->reach) }}</td>
+                        <td>{{ number_format($metric->likes + $metric->comments + $metric->shares) }}</td>
+                        <td><a href="https://tiktok.com/{{ $metric->link }}" target="_blank" style="color: var(--primary);">View</a></td>
                     </tr>
                     @empty
                     <tr><td colspan="6" style="text-align: center; color: #64748b; padding: 2rem;">Belum ada data riwayat.</td></tr>
